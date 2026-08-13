@@ -38,7 +38,7 @@ http://mitm.it
 
 ## wxdown-service 为什么需要安装证书？
 
-网站通过 `wss://127.0.0.1:65001` 连接本地助手。这个地址属于本地安全 WebSocket，浏览器需要信任 `wxdown-service` 的本地证书后才允许连接。
+网站通过 `wss://127.0.0.1:65001` 连接本地助手。这个地址属于本地安全 WebSocket，浏览器需要信任 wxdown-service 使用的 mitmproxy CA 证书后才允许连接。
 
 如果没有安装或信任证书，常见表现是：
 
@@ -47,6 +47,48 @@ http://mitm.it
 - 浏览器控制台出现证书或 WebSocket 连接错误
 
 处理方式：启动 `wxdown-service.exe`，按程序提示安装证书，并把证书放到 Windows 的「受信任的根证书颁发机构」。安装后关闭并重新打开浏览器，再回到网站连接本地助手。
+
+Windows 常见安装命令：
+
+```bat
+certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+Firefox 需要单独在证书设置里导入 `%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem`。
+
+## wxdown-service 端口被占用怎么办？
+
+默认 mitmproxy 代理端口是 `65000`，WebSocket 端口是 `65001`。端口被占用时可以换端口启动：
+
+```bash
+wxdown-service.exe -p 65005 -w 65006
+```
+
+如果改了 WebSocket 端口，网站「会话中心」里的地址也要改成对应端口，例如：
+
+```text
+wss://127.0.0.1:65006
+```
+
+## wxdown-service 日志在哪里？
+
+打包版日志通常在：
+
+```text
+<程序目录>\_internal\resources\logs\wxdown.log
+```
+
+源码运行时日志通常在：
+
+```text
+resources\logs\wxdown.log
+```
+
+需要更多运行细节时，可以用调试模式启动：
+
+```bash
+wxdown-service.exe -d
+```
 
 ## 提示 `freq control` 是什么？
 

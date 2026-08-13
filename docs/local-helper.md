@@ -6,42 +6,127 @@
 
 推荐优先使用 `wxdown-service`。
 
+本说明根据 `wechat-article/wxdown-service` 官方 README 整理，并结合本站使用方式补充。
+
 ### 步骤
 
 1. 从 Releases 下载 `wxdown-service-windows.zip`：https://github.com/sunshey/wx-article-download/releases
 2. 解压后双击运行 `wxdown-service.exe`
-3. 按程序提示安装并信任本地证书
-4. 保持程序窗口不要关闭
-5. 打开 https://mp.sotool.top
-6. 进入「会话中心」
-7. 点击「连接本地助手」
-8. 选择 `wxdown 程序版`
-9. 填入程序显示的 WebSocket 地址，默认是：
+3. 按程序提示安装并信任 mitmproxy CA 证书
+4. 等待控制台出现服务启动或监听成功提示
+5. 保持程序窗口不要关闭
+6. 打开 https://mp.sotool.top
+7. 进入「会话中心」
+8. 点击「连接本地助手」
+9. 选择 `wxdown 程序版`
+10. 填入程序显示的 WebSocket 地址，默认是：
 
 ```text
 wss://127.0.0.1:65001
 ```
 
-10. 点击开始监听
-11. 在微信客户端里打开目标公众号文章
-12. 网站识别到公众号后，点击添加公众号或同步历史文章
+11. 点击开始监听
+12. 在微信客户端里打开目标公众号文章
+13. 网站识别到公众号后，点击添加公众号或同步历史文章
 
 ### 安装 wxdown-service 证书
 
-`wxdown-service` 使用本地安全 WebSocket 地址连接网站，默认地址是 `wss://127.0.0.1:65001`。首次使用时需要安装并信任程序生成的本地证书，否则浏览器会拒绝连接本地助手。
+`wxdown-service` 使用本地安全 WebSocket 地址连接网站，默认地址是 `wss://127.0.0.1:65001`。首次使用时需要安装并信任 mitmproxy CA 证书，否则浏览器会拒绝连接本地助手。
 
-常见处理方式：
+Windows 推荐使用程序窗口显示的命令。常见命令如下：
 
-1. 启动 `wxdown-service.exe`
-2. 按程序窗口提示下载或安装证书
-3. 将证书安装到 Windows 的「受信任的根证书颁发机构」
-4. 关闭并重新打开浏览器
-5. 回到网站「会话中心」重新连接本地助手
+```bat
+certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+PowerShell 中也可以执行：
+
+```powershell
+certutil -addstore root "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+证书安装位置应选择 Windows 的「受信任的根证书颁发机构」。安装后建议关闭并重新打开浏览器，再回到网站「会话中心」连接本地助手。
+
+Firefox 使用独立证书库，不一定会读取 Windows 系统证书。需要在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」导入：
+
+```text
+%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
+```
+
+导入时勾选信任该证书颁发机构用于识别网站。
+
+### 常用启动选项
+
+默认情况下，mitmproxy 代理端口是 `65000`，WebSocket 端口是 `65001`。
+
+指定 mitmproxy 代理端口：
+
+```bash
+wxdown-service.exe -p 65005
+```
+
+指定 WebSocket 端口：
+
+```bash
+wxdown-service.exe -w 65006
+```
+
+开启调试日志：
+
+```bash
+wxdown-service.exe -d
+```
+
+查看版本号：
+
+```bash
+wxdown-service.exe -v
+```
+
+如果修改了 WebSocket 端口，网站「会话中心」里也要填写对应的新地址，例如 `wss://127.0.0.1:65006`。
+
+### 常见故障
+
+#### 端口被占用
+
+如果提示端口占用，可以通过 `-p` 或 `-w` 改端口。改了 WebSocket 端口后，网站里也要同步修改连接地址。
+
+#### 未检测到证书
+
+按程序窗口提示重新安装 mitmproxy CA 证书。如果之前装过旧证书，可以先在 Windows 证书管理器中删除旧的 mitmproxy 证书，再重新安装。
+
+#### 前端连接 wss 失败
+
+优先检查三点：
+
+- mitmproxy CA 是否已经安装并受信任
+- Firefox 是否已经单独导入证书
+- 浏览器是否需要重启以刷新证书状态
+
+#### 代理链路异常
+
+如果 HTTPS 请求校验失败或代理链路异常，可能是系统代理没有正确指向 wxdown-service、环境变量中存在 `HTTP_PROXY` / `HTTPS_PROXY` 干扰，或者防火墙、安全软件拦截了本地代理。
+
+#### 查看日志
+
+打包版日志通常在：
+
+```text
+<程序目录>\_internal\resources\logs\wxdown.log
+```
+
+源码运行时日志通常在：
+
+```text
+resources\logs\wxdown.log
+```
+
+使用 `-d` 启动可以看到更多调试信息。
 
 ### 注意
 
 - 必须在微信客户端里打开文章，浏览器直接打开通常抓不到需要的凭据
-- 未安装或未信任证书时，网站可能无法连接 `wss://127.0.0.1:65001`
+- 未安装或未信任 mitmproxy CA 证书时，网站可能无法连接 `wss://127.0.0.1:65001`
 - 当前 wxdown-service 修复版已支持 `mp.weixin.qq.com/s/...` 短链接识别
 - 程序运行期间不要关闭窗口
 - 凭据有时效，识别后尽快同步

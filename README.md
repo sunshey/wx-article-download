@@ -47,12 +47,14 @@ https://github.com/sunshey/wx-article-download/releases
 - 自动把识别结果推送给网站「会话中心」
 - 保留 `Set-Cookie`，供网站解析 `wap_sid2`、`appmsg_token` 等临时凭据
 
+说明来源参考官方项目：`wechat-article/wxdown-service`。
+
 ## 本地助手使用流程
 
 1. 下载并解压 `wxdown-service-windows.zip`
 2. 双击运行 `wxdown-service.exe`
-3. 按程序提示安装并信任本地证书
-4. 保持程序窗口不要关闭
+3. 按程序提示安装并信任 mitmproxy CA 证书
+4. 等待控制台出现服务启动或监听成功提示，保持程序窗口不要关闭
 5. 打开网站「会话中心」
 6. 点击「连接本地助手」
 7. 选择 `wxdown 程序版`
@@ -60,6 +62,22 @@ https://github.com/sunshey/wx-article-download/releases
 9. 点击开始监听
 10. 在微信客户端中打开公众号文章
 11. 网站识别到公众号后，添加公众号或同步历史文章
+
+### 证书安装
+
+`wxdown-service` 使用本地安全 WebSocket 服务。Chrome、Edge 等浏览器需要信任本机 mitmproxy CA 后，才能正常连接 `wss://127.0.0.1:65001`。
+
+Windows 可以按程序窗口给出的命令安装证书。常见命令如下：
+
+```bat
+certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+Firefox 使用独立证书库，需要在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」手动导入：
+
+```text
+%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
+```
 
 详细教程见：
 
@@ -83,7 +101,7 @@ https://github.com/sunshey/wx-article-download/releases
 
 ## 注意事项
 
-- 使用 `wxdown-service` 前需要安装并信任本地证书，否则浏览器可能无法连接 `wss://127.0.0.1:65001`
+- 使用 `wxdown-service` 前需要安装并信任 mitmproxy CA 证书，否则浏览器可能无法连接 `wss://127.0.0.1:65001`
 - 必须在微信客户端中打开文章，本地助手才有机会识别到需要的请求
 - 浏览器直接打开文章只能用于单篇下载，通常不能获取历史同步凭据
 - 微信接口存在频控，遇到 `freq control` 时请暂停一段时间
