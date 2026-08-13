@@ -68,6 +68,23 @@ sudo security add-trusted-cert -d -p ssl -p basic -k /Library/Keychains/System.k
 
 Firefox 需要单独在证书设置里导入 `%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem`。
 
+## Windows 代理应该怎么设置？
+
+如果微信客户端打开文章后网站没有识别到数据，先检查 Windows 手动代理。
+
+![Windows 手动代理设置](images/windows-proxy-settings.svg)
+
+1. 打开 Windows「设置」->「网络和 Internet」->「代理」
+2. 打开「使用代理服务器」
+3. 地址填写 `127.0.0.1`
+4. 端口填写 wxdown-service 控制台显示的 mitmproxy 代理端口，默认是 `65000`
+5. 勾选「请勿将代理服务器用于本地(Intranet)地址」
+6. 点击「保存」
+7. 回到微信客户端打开公众号文章
+8. 使用完成后关闭代理，避免影响其他软件联网
+
+如果启动 wxdown-service 时用了 `-p` 指定代理端口，就填写你指定的端口。
+
 ## wxdown-service 端口被占用怎么办？
 
 默认 mitmproxy 代理端口是 `65000`，WebSocket 端口是 `65001`。端口被占用时可以换端口启动：

@@ -63,6 +63,22 @@ https://github.com/sunshey/wx-article-download/releases
 10. 在微信客户端中打开公众号文章
 11. 网站识别到公众号后，添加公众号或同步历史文章
 
+### Windows 代理设置
+
+如果程序没有自动设置系统代理，需要在 Windows 中手动打开代理：
+
+![Windows 手动代理设置](docs/images/windows-proxy-settings.svg)
+
+1. 打开 Windows「设置」->「网络和 Internet」->「代理」
+2. 找到「手动设置代理」
+3. 打开「使用代理服务器」
+4. 地址填写 `127.0.0.1`
+5. 端口填写 wxdown-service 控制台显示的 mitmproxy 代理端口，默认是 `65000`
+6. 勾选「请勿将代理服务器用于本地(Intranet)地址」
+7. 点击「保存」
+8. 回到微信客户端打开公众号文章
+9. 使用完成后关闭「使用代理服务器」，避免影响其他软件联网
+
 ### 证书安装
 
 前端可以是 https 站点，也可以是本地 `http://localhost` 开发环境。本服务启用了 wss，也就是 WebSocket Secure；浏览器允许页面连接 wss。
