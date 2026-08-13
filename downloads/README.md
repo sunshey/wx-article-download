@@ -15,11 +15,11 @@ wxdown-service-windows.zip
 解压后运行：
 
 ```text
-start-windows.bat
+wxdown-service.exe
 ```
 
 服务启动后，网站中填写默认 WebSocket 地址：
 
 ```text
-ws://127.0.0.1:65001
+wss://127.0.0.1:65001
 ```

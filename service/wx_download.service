@@ -5,11 +5,10 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/wxdown-service
-ExecStart=/usr/local/bin/mitmdump -s /opt/wxdown-service/wxdown_service.py -q
+ExecStart=/opt/wxdown-service/wxdown-service
 Restart=always
 RestartSec=3
 User=wxdown
-Environment=WXDOWN_WS_PORT=65001
 
 [Install]
 WantedBy=multi-user.target

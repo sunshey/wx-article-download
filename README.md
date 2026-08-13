@@ -6,7 +6,7 @@
 
 https://mp.sotool.top
 
-本仓库提供使用文档、本地助手、mitmproxy 插件和发布下载文件。
+本仓库提供使用文档、本地助手下载文件和 mitmproxy 插件。
 
 ## 主要能力
 
@@ -39,9 +39,9 @@ https://github.com/sunshey/wx-article-download/releases
 
 推荐下载最新版本的 `wxdown-service-windows.zip`。
 
-当前版本的本地助手支持：
+当前发布版本基于 `wechat-article/wxdown-service` 源码修复并重新打包，支持：
 
-- WebSocket 地址：`ws://127.0.0.1:65001`
+- WebSocket 地址：`wss://127.0.0.1:65001`
 - 识别 `mp.weixin.qq.com/s/...`
 - 识别 `mp.weixin.qq.com/s?__biz=...`
 - 自动把识别结果推送给网站「会话中心」
@@ -50,12 +50,11 @@ https://github.com/sunshey/wx-article-download/releases
 ## 本地助手使用流程
 
 1. 下载并解压 `wxdown-service-windows.zip`
-2. 安装 mitmproxy
-3. 双击 `start-windows.bat`
+2. 双击运行 `wxdown-service.exe`
 4. 打开网站「会话中心」
 5. 点击「连接本地助手」
 6. 选择 `wxdown 程序版`
-7. 使用默认地址 `ws://127.0.0.1:65001`
+7. 使用程序显示的 WebSocket 地址，默认是 `wss://127.0.0.1:65001`
 8. 点击开始监听
 9. 在微信客户端中打开公众号文章
 10. 网站识别到公众号后，添加公众号或同步历史文章
