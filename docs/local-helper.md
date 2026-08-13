@@ -31,29 +31,39 @@ wss://127.0.0.1:65001
 
 ### 安装 wxdown-service 证书
 
-`wxdown-service` 使用本地安全 WebSocket 地址连接网站，默认地址是 `wss://127.0.0.1:65001`。首次使用时需要安装并信任 mitmproxy CA 证书，否则浏览器会拒绝连接本地助手。
+前端可以是 https 站点，也可以是本地 `http://localhost` 开发环境。本服务启用了 wss，也就是 WebSocket Secure；浏览器允许页面连接 wss。
 
-Windows 推荐使用程序窗口显示的命令。常见命令如下：
+`wss://127.0.0.1:65001` 的 TLS 证书由本机 mitmproxy CA 自动签发。只要按下面指引安装 mitmproxy CA，Chrome、Edge、Safari 通常会自动信任。
 
-```bat
-certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
-```
-
-PowerShell 中也可以执行：
-
-```powershell
-certutil -addstore root "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
-```
-
-证书安装位置应选择 Windows 的「受信任的根证书颁发机构」。安装后建议关闭并重新打开浏览器，再回到网站「会话中心」连接本地助手。
-
-Firefox 使用独立证书库，不一定会读取 Windows 系统证书。需要在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」导入：
+Firefox 使用独立的 CA 信任库，不共享系统证书存储。需要另外在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」手动导入：
 
 ```text
 %USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
 ```
 
 导入时勾选信任该证书颁发机构用于识别网站。
+
+如果出现证书问题，请按程序界面显示的命令安装证书。程序界面里的命令更稳，它已经把路径展开为绝对路径，在 cmd、PowerShell、Windows Terminal、bash、zsh 下均可直接粘贴执行。
+
+Windows cmd 参考命令：
+
+```bat
+certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+Windows PowerShell 参考命令：
+
+```powershell
+certutil -addstore root "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+macOS 参考命令：
+
+```bash
+sudo security add-trusted-cert -d -p ssl -p basic -k /Library/Keychains/System.keychain ~/.mitmproxy/mitmproxy-ca-cert.pem
+```
+
+证书安装后建议关闭并重新打开浏览器，再回到网站「会话中心」连接本地助手。
 
 ### 常用启动选项
 

@@ -54,6 +54,18 @@ Windows 常见安装命令：
 certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
 ```
 
+PowerShell 常见安装命令：
+
+```powershell
+certutil -addstore root "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+macOS 可以参考：
+
+```bash
+sudo security add-trusted-cert -d -p ssl -p basic -k /Library/Keychains/System.keychain ~/.mitmproxy/mitmproxy-ca-cert.pem
+```
+
 Firefox 需要单独在证书设置里导入 `%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem`。
 
 ## wxdown-service 端口被占用怎么办？

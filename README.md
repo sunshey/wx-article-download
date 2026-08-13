@@ -65,18 +65,36 @@ https://github.com/sunshey/wx-article-download/releases
 
 ### 证书安装
 
-`wxdown-service` 使用本地安全 WebSocket 服务。Chrome、Edge 等浏览器需要信任本机 mitmproxy CA 后，才能正常连接 `wss://127.0.0.1:65001`。
+前端可以是 https 站点，也可以是本地 `http://localhost` 开发环境。本服务启用了 wss，也就是 WebSocket Secure；浏览器允许页面连接 wss。
 
-Windows 可以按程序窗口给出的命令安装证书。常见命令如下：
+`wss://127.0.0.1:65001` 的 TLS 证书由本机 mitmproxy CA 自动签发。只要按下面指引安装 mitmproxy CA，Chrome、Edge、Safari 通常会自动信任。
+
+Firefox 使用独立的 CA 信任库，不共享系统证书存储。需要另外在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」手动导入：
+
+```text
+%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
+```
+
+导入时勾选信任该证书颁发机构用于识别网站。
+
+如果出现证书问题，请按程序界面显示的命令安装证书。程序界面里的命令更稳，它已经把路径展开为绝对路径，在 cmd、PowerShell、Windows Terminal、bash、zsh 下均可直接粘贴执行。
+
+Windows cmd 参考命令：
 
 ```bat
 certutil -addstore root "%userprofile%\.mitmproxy\mitmproxy-ca-cert.cer"
 ```
 
-Firefox 使用独立证书库，需要在 Firefox 设置里进入「隐私与安全」->「证书」->「查看证书」->「证书颁发机构」手动导入：
+Windows PowerShell 参考命令：
 
-```text
-%USERPROFILE%\.mitmproxy\mitmproxy-ca-cert.pem
+```powershell
+certutil -addstore root "$env:USERPROFILE\.mitmproxy\mitmproxy-ca-cert.cer"
+```
+
+macOS 可以参考：
+
+```bash
+sudo security add-trusted-cert -d -p ssl -p basic -k /Library/Keychains/System.keychain ~/.mitmproxy/mitmproxy-ca-cert.pem
 ```
 
 详细教程见：
