@@ -1,26 +1,25 @@
 # 下载文件
 
-建议不要把 `wxdown-service` 二进制文件直接提交到 Git 仓库，而是放到 GitHub Releases。
+wxdown-service 通过本仓库 Releases 发布。
 
-当前下载地址：
+下载地址：
 
-https://github.com/qiye45/wechatDownload/releases
+https://github.com/sunshey/wx-article-download/releases
 
-推荐发布结构：
-
-```text
-Release v1.0.0
-├─ wxdown-service-windows-x64.zip
-├─ wxdown-service-macos-arm64.zip
-├─ wxdown-service-linux-x64.tar.gz
-└─ checksums.txt
-```
-
-如果只有 Windows 版本，可以先只发布：
+当前推荐文件：
 
 ```text
-wxdown-service-windows-x64.zip
+wxdown-service-windows.zip
 ```
 
-发布后，把 README 中的下载地址改成你的新 GitHub Releases 地址。
+解压后运行：
 
+```text
+start-windows.bat
+```
+
+服务启动后，网站中填写默认 WebSocket 地址：
+
+```text
+ws://127.0.0.1:65001
+```

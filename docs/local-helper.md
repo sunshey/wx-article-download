@@ -8,14 +8,14 @@
 
 ### 步骤
 
-1. 从 Releases 下载 `wxdown-service`
+1. 从 Releases 下载 `wxdown-service-windows.zip`：https://github.com/sunshey/wx-article-download/releases
 2. 解压后启动程序
-3. 保持程序窗口不要关闭
+3. 双击 `start-windows.bat`，保持程序窗口不要关闭
 4. 打开 https://mp.sotool.top
 5. 进入「会话中心」
 6. 点击「连接本地助手」
 7. 选择 `wxdown 程序版`
-8. 填入程序显示的 WebSocket 地址，默认通常是：
+8. 填入程序显示的 WebSocket 地址，默认是：
 
 ```text
 ws://127.0.0.1:65001
@@ -28,6 +28,7 @@ ws://127.0.0.1:65001
 ### 注意
 
 - 必须在微信客户端里打开文章，浏览器直接打开通常抓不到需要的凭据
+- 当前 wxdown-service 已支持 `mp.weixin.qq.com/s/...` 短链接识别
 - 程序运行期间不要关闭窗口
 - 凭据有时效，识别后尽快同步
 - 遇到微信 `freq control` 时，先暂停一段时间再试
@@ -97,4 +98,3 @@ Authorization: 本次会话密钥
 ## 敏感信息提醒
 
 `cookie`、`key`、`pass_ticket`、`wap_sid2` 都属于敏感信息。不要公开、截图或发送给其他人。
-

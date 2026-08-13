@@ -8,4 +8,5 @@ credentials.json
 *.exe
 *.msi
 *.dmg
-
+__pycache__/
+*.pyc
