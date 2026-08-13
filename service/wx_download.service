@@ -1,0 +1,16 @@
+[Unit]
+Description=wxdown local helper service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/wxdown-service
+ExecStart=/opt/wxdown-service/wxdown-service
+Restart=always
+RestartSec=3
+User=wxdown
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+

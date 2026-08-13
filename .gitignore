@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+credentials.json
+*.log
+*.zip
+*.tar.gz
+*.7z
+*.exe
+*.msi
+*.dmg
+
