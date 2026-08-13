@@ -65,18 +65,6 @@ https://github.com/sunshey/wx-article-download/releases
 - [常见问题](docs/faq.md)
 - [隐私与安全说明](docs/privacy.md)
 
-## 链接格式说明
-
-支持以下格式：
-
-```text
-https://mp.weixin.qq.com/s/xxxxxx
-https://mp.weixin.qq.com/s?__biz=xxx&mid=xxx&idx=1&sn=xxx
-https://mp.weixin.qq.com/s/xxxxxx?scene=1
-```
-
-`/s/...` 短链接本身不直接携带 `__biz`，本地助手会从微信返回的文章页面中提取公众号信息，再推送给网站。
-
 ## 常见场景
 
 ### 单篇文章下载
