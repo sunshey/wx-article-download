@@ -1,5 +1,6 @@
 import json
 import html
+import hashlib
 import os
 import random
 import re
@@ -10,6 +11,8 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import mitmproxy.http
+
+BAD_PARAM_VALUES = {"opt", "params", "stream_last_read_pos", "undefined", "null", "false", "true"}
 
 
 def query_value(parsed_url, name):
@@ -32,12 +35,48 @@ def find_value(text, names):
             rf'window\.{name}\s*=\s*(?:[\'"]\s*\|\|\s*)?[\'"]([^\'"]*)[\'"]',
             rf'var\s+{name}\s*=\s*(?:[\'"]\s*\|\|\s*)?[\'"]([^\'"]*)[\'"]',
             rf'{name}\s*:\s*[\'"]([^\'"]*)[\'"]',
+            rf'window\.{name}\s*=\s*([A-Za-z0-9_=\-+/]+)',
+            rf'var\s+{name}\s*=\s*([A-Za-z0-9_=\-+/]+)',
+            rf'{name}\s*:\s*([A-Za-z0-9_=\-+/]+)',
         ]
         for pattern in patterns:
             match = re.search(pattern, text)
             if match and match.group(1):
-                return match.group(1)
+                return match.group(1).strip().rstrip(",;")
     return None
+
+
+def is_usable_value(value):
+    return (
+        bool(value)
+        and value.lower() not in BAD_PARAM_VALUES
+        and "${" not in value
+        and "}" not in value
+        and "<" not in value
+        and ">" not in value
+    )
+
+
+def is_downloadable_article_url(url):
+    parsed = urlparse(url)
+    if parsed.netloc != "mp.weixin.qq.com":
+        return False
+    if parsed.path != "/s" and not parsed.path.startswith("/s/"):
+        return False
+
+    query = parse_qs(parsed.query)
+    for values in query.values():
+        for value in values:
+            if not is_usable_value(value):
+                return False
+
+    stable = all(query.get(key, [None])[0] for key in ("__biz", "mid", "idx", "sn"))
+    temporary = any(query.get(key, [None])[0] for key in ("src", "signature", "chksm"))
+    return stable or temporary
+
+
+def temporary_biz_key(url):
+    return f"temporary:{hashlib.sha1(url.encode('utf-8')).hexdigest()[:16]}"
 
 
 def clean_text(value):
@@ -96,15 +135,39 @@ def extract_params(flow):
         return None
 
     body = response_text(flow)
+    meta_params = {}
+    for pattern in [
+        r'content=["\']https://mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)["\']',
+        r'msg_link\s*=\s*["\']https://mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)["\']',
+        r'link:\s*JsDecode\(["\']https://mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)["\']\)',
+        r'href=["\']https://mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)["\']',
+        r'mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)',
+    ]:
+        match = re.search(pattern, body)
+        if match:
+            candidate = parse_qs(
+                match.group(1)
+                .replace("&amp;", "&")
+                .replace("\\x26amp;", "&")
+                .replace("\\x26", "&")
+            )
+            if is_usable_value(candidate.get("__biz", [None])[0]):
+                meta_params = candidate
+                break
+
     params = {
-        "__biz": query_value(parsed, "__biz") or find_value(body, ["biz", "__biz"]),
-        "mid": query_value(parsed, "mid") or find_value(body, ["mid"]),
-        "idx": query_value(parsed, "idx") or find_value(body, ["idx"]),
-        "sn": query_value(parsed, "sn") or find_value(body, ["sn"]),
+        "__biz": meta_params.get("__biz", [None])[0] or query_value(parsed, "__biz") or find_value(body, ["biz", "__biz"]),
+        "mid": meta_params.get("mid", [None])[0] or query_value(parsed, "mid") or find_value(body, ["mid"]),
+        "idx": meta_params.get("idx", [None])[0] or query_value(parsed, "idx") or find_value(body, ["idx"]),
+        "sn": meta_params.get("sn", [None])[0] or query_value(parsed, "sn") or find_value(body, ["sn"]),
         "uin": query_value(parsed, "uin") or find_value(body, ["uin"]),
         "key": query_value(parsed, "key") or find_value(body, ["key"]),
         "pass_ticket": query_value(parsed, "pass_ticket") or find_value(body, ["pass_ticket"]),
     }
+
+    for key, value in list(params.items()):
+        if value and not is_usable_value(value):
+            params[key] = None
 
     if not params["__biz"]:
         meta = re.search(r'mp\.weixin\.qq\.com/s\?([^"\']*__biz=[^"\']+)', body)
@@ -113,12 +176,20 @@ def extract_params(flow):
             for key in ("__biz", "mid", "idx", "sn"):
                 params[key] = params[key] or meta_params.get(key, [None])[0]
 
-    if not params["__biz"]:
+    if not all(params.get(key) for key in ("__biz", "mid", "idx", "sn")):
+        if is_downloadable_article_url(flow.request.url):
+            return {
+                "__temporary": True,
+                "biz": temporary_biz_key(flow.request.url),
+                "url": flow.request.url,
+            }
         return None
     return params
 
 
 def build_url(params):
+    if params.get("url"):
+        return params["url"]
     filtered = {key: value for key, value in params.items() if value}
     return f"https://mp.weixin.qq.com/s?{urlencode(filtered)}"
 
@@ -132,17 +203,23 @@ class ExtractSetCookie:
         if not params:
             return
 
-        set_cookie = flow.response.headers.get("Set-Cookie")
-        if not set_cookie:
+        biz = params.get("__biz") or params.get("biz")
+        if not biz:
             return
 
-        biz = params["__biz"]
-        name, avatar = extract_account_meta(response_text(flow))
+        set_cookie = flow.response.headers.get("Set-Cookie")
+        set_cookie = set_cookie or self.cookies.get(biz, {}).get("set_cookie") or ""
+
+        body = response_text(flow)
+        name, avatar = extract_account_meta(body)
         self.cookies[biz] = {
+            "biz": biz,
             "url": build_url(params),
             "set_cookie": set_cookie,
             "name": name,
             "avatar": avatar,
+            "html": body,
+            "temporary": bool(params.get("__temporary")),
             "timestamp": int(time.time() * 1000),
         }
         with open("credentials.json", "w", encoding="utf-8") as file:
