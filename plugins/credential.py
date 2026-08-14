@@ -1,4 +1,5 @@
 import json
+import html
 import os
 import random
 import re
@@ -37,6 +38,54 @@ def find_value(text, names):
             if match and match.group(1):
                 return match.group(1)
     return None
+
+
+def clean_text(value):
+    if not value:
+        return None
+    value = html.unescape(value).strip()
+    return value or None
+
+
+def find_html_decode_value(text, names):
+    for name in names:
+        patterns = [
+            rf'var\s+{name}\s*=\s*htmlDecode\(["\']([^"\']*)["\']\)',
+            rf'window\.{name}\s*=\s*htmlDecode\(["\']([^"\']*)["\']\)',
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, text)
+            if match and match.group(1):
+                return clean_text(match.group(1))
+    return None
+
+
+def find_attr(text, attr):
+    match = re.search(rf'{attr}=["\']([^"\']+)["\']', text)
+    return clean_text(match.group(1)) if match else None
+
+
+def find_tag_text(text, element_id):
+    match = re.search(rf'id=["\']{element_id}["\'][^>]*>(.*?)</', text, re.S)
+    if not match:
+        return None
+    value = re.sub(r'<[^>]+>', '', match.group(1))
+    return clean_text(value)
+
+
+def extract_account_meta(body):
+    name = (
+        find_html_decode_value(body, ["nickname"])
+        or clean_text(find_value(body, ["nickname"]))
+        or find_tag_text(body, "js_name")
+        or find_attr(body, "data-nickname")
+    )
+    avatar = (
+        clean_text(find_value(body, ["round_head_img", "hd_head_img", "head_img", "ori_head_img"]))
+        or find_attr(body, "data-headimg")
+        or find_attr(body, "data-src")
+    )
+    return name, avatar
 
 
 def extract_params(flow):
@@ -88,9 +137,12 @@ class ExtractSetCookie:
             return
 
         biz = params["__biz"]
+        name, avatar = extract_account_meta(response_text(flow))
         self.cookies[biz] = {
             "url": build_url(params),
             "set_cookie": set_cookie,
+            "name": name,
+            "avatar": avatar,
             "timestamp": int(time.time() * 1000),
         }
         with open("credentials.json", "w", encoding="utf-8") as file:
